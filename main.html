@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic Chest Elite v3</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --neon: #00f2ff; --purple: #bc13fe; --gold: #ffd700; --dark: #050505; }
+        body { font-family: 'Poppins', sans-serif; background: var(--dark); color: white; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        
+        .screen { width: 370px; height: 660px; background: #0f0f0f; border-radius: 40px; border: 2px solid #222; position: relative; padding: 25px; box-sizing: border-box; display: flex; flex-direction: column; box-shadow: 0 0 60px rgba(0,0,0,1); }
+        .hidden { display: none !important; }
+        
+        /* Buttons & Inputs */
+        .btn { background: linear-gradient(45deg, var(--neon), var(--purple)); border: none; padding: 15px; color: white; border-radius: 15px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.3s; text-transform: uppercase; }
+        .btn:active { transform: scale(0.95); }
+        input { width: 100%; padding: 14px; margin: 10px 0; border-radius: 12px; border: 1px solid #333; background: #000; color: white; box-sizing: border-box; outline: none; }
+        
+        /* Stats Bar */
+        .stats-header { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 20px; border: 1px solid #333; margin-bottom: 20px; }
+        .cn-count { color: var(--neon); font-weight: 900; }
+
+        /* Game Elements */
+        .chest-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 30px 0; }
+        .chest { font-size: 55px; cursor: pointer; filter: drop-shadow(0 0 10px rgba(0,242,255,0.2)); transition: 0.3s; text-align: center; }
+        .chest:hover { transform: scale(1.1); filter: drop-shadow(0 0 20px var(--neon)); }
+
+        /* Inventory Items */
+        .item-card { background: #1a1a1a; padding: 15px; border-radius: 20px; margin-bottom: 12px; border: 1px solid #333; display: flex; align-items: center; gap: 15px; }
+        .item-img { width: 50px; height: 50px; background: #000; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 1px solid #444; }
+        .progress-dots { display: flex; gap: 5px; margin-top: 8px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; background: #333; transition: 0.5s; }
+        .dot.active { background: var(--neon); box-shadow: 0 0 10px var(--neon); }
+
+        /* Admin Screen */
+        .user-row { background: #222; padding: 12px; border-radius: 12px; margin-bottom: 8px; border-left: 4px solid var(--purple); display: flex; justify-content: space-between; cursor: pointer; }
+        #admin-screen, #scr-form { position: absolute; inset: 0; background: #000; z-index: 1000; padding: 30px; overflow-y: auto; }
+        
+        .warning { color: #ff4444; border: 1px solid #ff4444; padding: 10px; border-radius: 10px; font-size: 0.85em; text-align: center; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="scr-login" class="screen animate__animated animate__fadeIn">
+        <div style="text-align: center; margin-top: 40px;">
+            <div style="font-size: 70px;">💎</div>
+            <h1 style="color: var(--neon); letter-spacing: 2px;">MAGIC CHEST</h1>
+            <p style="color: #777;">O'yinni boshlash uchun ism kiriting</p>
+        </div>
+        <input type="text" id="login-input" placeholder="Ismingiz...">
+        <button class="btn" onclick="app.login()">KIRISH</button>
+    </div>
+
+    <div id="scr-rules" class="screen hidden animate__animated animate__fadeIn">
+        <h2 style="color: var(--purple);">Xush kelibsiz, <span id="user-welcome"></span>!</h2>
+        
+        <div style="text-align: left; font-size: 0.85em; line-height: 1.5; color: #ccc; flex-grow: 1; overflow-y: auto; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 20px;">
+            <b style="color: var(--neon)">O'yin haqida to'liq tushuntirish:</b><br><br>
+            🎮 <b>Maqsad:</b> Sandiqlardan 4 ta qismni yig'ib, haqiqiy sovg'alarni yutib olish.<br><br>
+            💰 <b>Urinish narxi:</b> Har bir sandiqni ochish uchun 10 ta tekin urinishingizdan foydalanasiz yoki 10 CN ishlatasiz.<br><br>
+            🎁 <b>Sovg'alar:</b> iPhone 13 Pro, AirPods Pro, Espander va pul yutuqlari!<br><br>
+            ✅ <b>Admin Panel:</b> To'lov qilganingizdan keyin admin sizning balansingizga CN tushirib beradi va sizda xabarnoma chiqadi.
+        </div>
+        
+        <div class="warning">⚠️ DIQQAT: Har 40 ta urinishda albatta bitta qimmatbaho bo'lak yutasiz!</div>
+        <button class="btn" onclick="app.show('scr-game')">TUSHUNARLI, BOSHLADIK!</button>
+    </div>
+
+    <div id="scr-game" class="screen hidden animate__animated animate__fadeIn">
+        <div class="stats-header">
+            <div>👤 <b id="stat-name"></b></div>
+            <div class="cn-count">CN: <span id="stat-cn">0</span></div>
+        </div>
+        <div style="text-align: center; margin-bottom: 10px;">
+            <span style="color: #aaa; font-size: 0.9em;">Tekin urinishlar:</span> <b id="stat-tries" style="color: var(--purple);">10</b>
+        </div>
+        
+        <div class="chest-box">
+            <div class="chest" onclick="app.openChest()">🎁</div>
+            <div class="chest" onclick="app.openChest()">🎁</div>
+            <div class="chest" onclick="app.openChest()">🎁</div>
+        </div>
+        
+        <div id="game-msg" style="text-align: center; height: 50px; font-weight: bold; color: var(--neon);">Sandiqni tanlang!</div>
+
+        <button class="btn" onclick="app.show('scr-inv')" style="background: none; border: 2px solid var(--neon); margin-top: 20px;">📦 SOVG'ALARIM</button>
+        <button class="btn" onclick="app.show('scr-shop')">💎 CN SOTIB OLISH</button>
+    </div>
+
+    <div id="scr-inv" class="screen hidden animate__animated animate__fadeIn">
+        <h3>Mening Sovg'alarim</h3>
+        <div id="inv-list" style="flex-grow: 1; overflow-y: auto;"></div>
+        <button class="btn" onclick="app.show('scr-game')" style="background: #222;">ORQAGA</button>
+    </div>
+
+    <div id="scr-shop" class="screen hidden animate__animated animate__fadeIn">
+        <h3>CN Do'koni</h3>
+        <div style="flex-grow: 1; overflow-y: auto;">
+            <div class="item-card" onclick="app.buy(100, 5000)"><span>100 CN (10 urinish)</span> <b style="color:var(--neon)">5.000 so'm</b></div>
+            <div class="item-card" onclick="app.buy(200, 10000)"><span>200 CN (20 urinish)</span> <b style="color:var(--neon)">10.000 so'm</b></div>
+            <div class="item-card" onclick="app.buy(300, 12000)"><span>300 CN (30 urinish)</span> <b style="color:var(--neon)">12.000 so'm</b></div>
+            <div class="item-card" onclick="app.buy(400, 17000)"><span>400 CN (40 urinish)</span> <b style="color:var(--neon)">17.000 so'm</b></div>
+            <div class="item-card" onclick="app.buy(500, 22000)"><span>500 CN (50 urinish)</span> <b style="color:var(--neon)">22.000 so'm</b></div>
+        </div>
+        <button class="btn" onclick="app.show('scr-game')" style="background: #222;">ORQAGA</button>
+    </div>
+
+    <div id="scr-form" class="hidden">
+        <h2 style="color: var(--neon);">Sovrinni rasmiylashtirish</h2>
+        <p style="font-size: 0.85em; color: #aaa;">Yutug'ingizni olish uchun anketani to'ldiring. Ular adminga yuboriladi:</p>
+        
+        <input type="text" id="f-ism" placeholder="Ismingiz">
+        <input type="text" id="f-familiya" placeholder="Familiyangiz">
+        <input type="number" id="f-yil" placeholder="Tug'ilgan yilingiz (Masalan: 2002)">
+        <input type="text" id="f-username" placeholder="Telegram @username">
+        
+        <button class="btn" onclick="app.sendForm()">YUBORISH</button>
+        <button class="btn" onclick="app.closeForm()" style="background: #333; margin-top: 10px;">YOPISH</button>
+    </div>
+
+    <div id="admin-screen" class="hidden">
+        <h2 style="color: var(--purple);">CONTROL PANEL</h2>
+        <div id="admin-users"></div>
+        <button class="btn" onclick="app.closeAdmin()" style="background: #333;">YOPISH</button>
+    </div>
+
+    <script>
+        const app = {
+            currentUser: "",
+            currentPrizeForForm: "",
+            allUsers: JSON.parse(localStorage.getItem('mega_game_db')) || {},
+            state: { cn: 0, tries: 10, total: 0, prizes: { "iPhone 13 Pro": 0, "AirPods Pro": 0, "Espander": 0, "30.000 so'm": 0 } },
+
+            login() {
+                let name = document.getElementById('login-input').value.trim();
+                if (name === "20121212") { this.openAdmin(); return; }
+                if (name.length < 2) return;
+
+                this.currentUser = name;
+                if (this.allUsers[name]) {
+                    this.state = this.allUsers[name];
+                } else {
+                    this.allUsers[name] = JSON.parse(JSON.stringify(this.state));
+                    this.save();
+                }
+                this.show('scr-rules');
+            },
+
+            show(id) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+                document.getElementById(id).classList.remove('hidden');
+                
+                if (id === 'scr-game') {
+                    this.updateStats();
+                    if(this.state.giftPending) {
+                        alert(`TABRIKLAYMIZ! Admin tomonidan ${this.state.giftPending} CN qo'shildi!`);
+                        delete this.state.giftPending;
+                        this.save();
+                        this.updateStats();
+                    }
+                }
+                if (id === 'scr-inv') this.renderInv();
+                document.getElementById('user-welcome').innerText = this.currentUser;
+                document.getElementById('stat-name').innerText = this.currentUser;
+            },
+
+            openChest() {
+                if (this.state.cn < 10 && this.state.tries <= 0) {
+                    alert("CN yetarli emas! Iltimos do'kondan sotib oling.");
+                    return;
+                }
+
+                if (this.state.tries > 0) {
+                    this.state.tries--;
+                } else {
+                    this.state.cn -= 10;
+                }
+
+                this.state.total++;
+                this.updateStats();
+                this.save();
+
+                let msg = document.getElementById('game-msg');
+                
+                // YASHIRIN 500-QOIDA: Har 500 ta ochishda pul yutug'i qatori aniq to'ladi (Jackpot)
+                if (this.state.total === 500) {
+                    this.state.prizes["30.000 so'm"] = 4;
+                    msg.innerText = "JACKPOT! 30,000 so'm yutug'i to'liq to'ldi! 🎉";
+                    msg.style.color = "var(--gold)";
+                } 
+                // Yashirin 120-qoida (avvalgidek)
+                else if (this.state.total === 120) {
+                    this.state.prizes["AirPods Pro"] = 4;
+                    msg.innerText = "DAHSHAT! AirPods Pro to'liq yig'ildi! 🎉";
+                    msg.style.color = "var(--gold)";
+                } 
+                else if (this.state.total % 10 === 0) {
+                    this.giveRandomPart();
+                } else {
+                    const randomTexts = ["Bo'sh!", "Omad kelyapti...", "Deyarli!", "Yana bir bor!", "Sandiq bo'sh!"];
+                    msg.innerText = randomTexts[Math.floor(Math.random()*randomTexts.length)];
+                    msg.style.color = "white";
+                }
+                this.save();
+            },
+
+            giveRandomPart() {
+                const keys = Object.keys(this.state.prizes);
+                let p = keys[Math.floor(Math.random()*keys.length)];
+                
+                // iPhone 4-qism chiqmaydi (tuzoq)
+                if (p === "iPhone 13 Pro" && this.state.prizes[p] >= 3) {
+                    p = "Espander";
+                }
+
+                if (this.state.prizes[p] < 4) {
+                    this.state.prizes[p]++;
+                    document.getElementById('game-msg').innerText = `YANGI BO'LAK: ${p}! 🧩`;
+                    document.getElementById('game-msg').style.color = "var(--neon)";
+                }
+            },
+
+            renderInv() {
+                const cont = document.getElementById('inv-list');
+                const icons = {"iPhone 13 Pro": "📱", "AirPods Pro": "🎧", "Espander": "💪", "30.000 so'm": "💵"};
+                cont.innerHTML = "";
+                for (let p in this.state.prizes) {
+                    let count = this.state.prizes[p];
+                    let dots = "";
+                    for(let i=0; i<4; i++) dots += `<div class="dot ${i<count?'active':''}"></div>`;
+                    
+                    cont.innerHTML += `
+                        <div class="item-card">
+                            <div class="item-img">${icons[p]}</div>
+                            <div style="flex-grow:1">
+                                <b>${p}</b>
+                                <div class="progress-dots">${dots}</div>
+                            </div>
+                            ${count >= 4 ? `<button class="btn" style="width:70px; padding:5px; font-size:10px;" onclick="app.openForm('${p}')">OLISH</button>` : `<span style="color:#555">${count}/4</span>`}
+                        </div>`;
+                }
+            },
+
+            openForm(prizeName) {
+                this.currentPrizeForForm = prizeName;
+                document.getElementById('scr-form').classList.remove('hidden');
+            },
+
+            closeForm() {
+                document.getElementById('scr-form').classList.add('hidden');
+            },
+
+            sendForm() {
+                let ism = document.getElementById('f-ism').value.trim();
+                let familiya = document.getElementById('f-familiya').value.trim();
+                let yil = document.getElementById('f-yil').value.trim();
+                let username = document.getElementById('f-username').value.trim();
+
+                if (!ism || !familiya || !yil || !username) {
+                    alert("Iltimos, barcha maydonlarni to'ldiring!");
+                    return;
+                }
+
+                let text = `YUTUQ OLISH UCHUN ANKETA! 🎉\nSovrin: ${this.currentPrizeForForm}\nIsm: ${ism}\nFamiliya: ${familiya}\nTug'ilgan yil: ${yil}\nUsername: ${username}`;
+                window.open(`https://t.me/isoqovMironshoh?text=${encodeURIComponent(text)}`);
+                
+                this.closeForm();
+            },
+
+            buy(cn, price) {
+                window.open(`https://t.me/isoqovMironshoh?text=Assalomu aleykum admin, menga ${cn} CN kerak. To'lov qilishga tayyorman. Ismim: ${this.currentUser}`);
+            },
+
+            openAdmin() {
+                document.getElementById('admin-screen').classList.remove('hidden');
+                const list = document.getElementById('admin-users');
+                list.innerHTML = "";
+                for (let name in this.allUsers) {
+                    list.innerHTML += `
+                        <div class="user-row" onclick="app.adminGift('${name}')">
+                            <span>👤 ${name}</span>
+                            <span style="color:var(--neon)">CN: ${this.allUsers[name].cn}</span>
+                        </div>`;
+                }
+            },
+
+            adminGift(name) {
+                let amt = prompt(`${name} uchun necha CN qo'shilsin?`);
+                if (amt && !isNaN(amt)) {
+                    this.allUsers[name].cn += parseInt(amt);
+                    this.allUsers[name].giftPending = amt;
+                    localStorage.setItem('mega_game_db', JSON.stringify(this.allUsers));
+                    alert("Yuborildi!");
+                    this.openAdmin();
+                }
+            },
+
+            closeAdmin() { document.getElementById('admin-screen').classList.add('hidden'); },
+            updateStats() {
+                document.getElementById('stat-cn').innerText = this.state.cn;
+                document.getElementById('stat-tries').innerText = this.state.tries;
+            },
+            save() {
+                if (this.currentUser) {
+                    this.allUsers[this.currentUser] = this.state;
+                    localStorage.setItem('mega_game_db', JSON.stringify(this.allUsers));
+                }
+            }
+        };
+    </script>
+</body>
+</html>
